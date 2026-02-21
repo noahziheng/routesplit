@@ -1,0 +1,78 @@
+# routesplit example BIRD 2.x configuration
+# Adjust interface names and IPs to match your network.
+
+log syslog all;
+
+router id 192.168.10.2;
+
+protocol device {
+    scan time 60;
+}
+
+protocol kernel {
+    ipv4 {
+        import none;
+        export none;
+    };
+}
+
+protocol kernel {
+    ipv6 {
+        import none;
+        export none;
+    };
+}
+
+protocol static static1 {
+    ipv4;
+    include "/etc/bird/routes4.conf";
+}
+
+protocol static static2 {
+    ipv6;
+    include "/etc/bird/routes6.conf";
+}
+
+# Option A: OSPF (simpler, works for single-area networks)
+protocol ospf v2 {
+    ipv4 {
+        export all;
+    };
+    area 0.0.0.0 {
+        interface "eth0" {
+            type pointopoint;
+        };
+    };
+}
+
+protocol ospf v3 {
+    ipv6 {
+        export all;
+    };
+    area 0.0.0.0 {
+        interface "eth0" {
+            type pointopoint;
+        };
+    };
+}
+
+# Option B: BGP (more scalable, better policy control)
+# Uncomment below and comment out OSPF above to switch.
+#
+# protocol bgp to_router {
+#     local as 65100;
+#     neighbor 192.168.10.1 as 65100;  # iBGP
+#     ipv4 {
+#         export all;
+#         import none;
+#     };
+# }
+#
+# protocol bgp to_router_v6 {
+#     local as 65100;
+#     neighbor fe80::1 as 65100;  # iBGP link-local
+#     ipv6 {
+#         export all;
+#         import none;
+#     };
+# }
