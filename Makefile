@@ -28,15 +28,14 @@ update: generate ## Generate + deploy to BIRD + reload
 
 install: ## Install scripts, cron job, and generate initial routes
 	@echo "Installing routesplit to $(PREFIX)..."
-	mkdir -p $(PREFIX)
-	cp produce.py $(PREFIX)/produce.py
-	cp health-check.sh $(PREFIX)/health-check.sh
-	chmod +x $(PREFIX)/health-check.sh
-	cp config.mk $(PREFIX)/config.mk
-	cp Makefile $(PREFIX)/Makefile
+	@mkdir -p $(PREFIX)
+	@if [ "$$(cd $(SCRIPT_DIR) && pwd)" != "$$(cd $(PREFIX) && pwd)" ]; then \
+		cp produce.py health-check.sh config.mk Makefile $(PREFIX)/; \
+	fi
+	@chmod +x $(PREFIX)/health-check.sh
 	@echo "Setting up cron..."
 	@printf '# routesplit - auto-update routes daily\n' > /etc/cron.d/routesplit
-	@printf '$(UPDATE_HOUR) 0 * * * root cd $(PREFIX) && make update >> /var/log/routesplit.log 2>&1\n' >> /etc/cron.d/routesplit
+	@printf '0 $(UPDATE_HOUR) * * * root cd $(PREFIX) && make update >> /var/log/routesplit.log 2>&1\n' >> /etc/cron.d/routesplit
 	@printf '\n# routesplit - tunnel health check\n' >> /etc/cron.d/routesplit
 	@printf '* * * * * root $(PREFIX)/health-check.sh $(HEALTH_TARGET) $(HEALTH_FAIL_THRESHOLD)\n' >> /etc/cron.d/routesplit
 	@printf '* * * * * root sleep 30 && $(PREFIX)/health-check.sh $(HEALTH_TARGET) $(HEALTH_FAIL_THRESHOLD)\n' >> /etc/cron.d/routesplit
